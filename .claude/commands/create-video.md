@@ -4,22 +4,33 @@ Runs the full local pipeline to produce and upload a YouTube compilation video.
 
 ## Steps
 
-1. **Scrape** — call `pipeline.py scrape` to fetch candidate posts from configured subreddits via Reddit JSON endpoints
-2. **Download** — call `pipeline.py download` to pull video files with yt-dlp; skip any already in the DB
-3. **Validate** — call `pipeline.py filter` to discard clips missing audio, below min resolution, or outside target duration range
-4. **Stitch** — call `pipeline.py stitch` to concatenate clips to ~10min with ffmpeg
-5. **Upload** — call `pipeline.py upload` to post the compiled video to YouTube via the Data API v3
+Run the following command from the repo root:
 
-## Usage
-
-```
-/create-video
+```bash
+python pipeline.py
 ```
 
-No arguments. Configuration lives in `config.py` (subreddits, duration targets, credentials path).
+The pipeline will:
+1. **Scrape** — fetch top/week posts from configured subreddits via Reddit JSON endpoints
+2. **Download** — pull new clips with yt-dlp, skip any already in the DB
+3. **Validate** — discard clips missing audio, below min resolution, portrait orientation, or outside duration range
+4. **Stitch** — concatenate selected clips into ~10min compilation with ffmpeg title card intro/outro
+5. **Upload** — post to YouTube via Data API v3 and record the video ID in the DB
 
-## What to do at each step
+## Prerequisites
 
-- Print the step name and what it's doing before running each command
-- If a step fails, show the error and stop — do not proceed to the next step
-- After upload completes, print the YouTube video URL
+Ensure these environment variables are set before running:
+
+```bash
+export YT_CLIENT_ID=...
+export YT_CLIENT_SECRET=...
+export YT_REFRESH_TOKEN=...
+```
+
+## On failure
+
+If the pipeline exits with an error, report the step name and exact error message. Do not re-run automatically — wait for the user to decide how to proceed.
+
+## On success
+
+Report the YouTube video URL printed at the end of pipeline output.
