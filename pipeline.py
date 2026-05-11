@@ -6,6 +6,9 @@ import os
 import sys
 from datetime import datetime, timezone
 
+from dotenv import load_dotenv
+load_dotenv()
+
 import config
 from db.schema import (
     clip_exists,
