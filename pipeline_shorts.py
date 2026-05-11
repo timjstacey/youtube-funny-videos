@@ -66,6 +66,8 @@ def run():
         print("No unused portrait clips available.")
         sys.exit(0)
     print(f"{len(clips)} clips available")
+    clips = clips[:config.SHORTS_PER_RUN]
+    print(f"Capped to {len(clips)} for this run (SHORTS_PER_RUN={config.SHORTS_PER_RUN})")
 
     # 3. Upload each as a Short
     _step("Uploading Shorts")
