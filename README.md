@@ -1,14 +1,20 @@
 # FunnyAminalVideos2k26
 
-Automated pipeline that scrapes funny animal videos from Reddit, stitches them into a ~10 minute compilation, and uploads to YouTube.
+Automated pipeline that scrapes funny animal videos from Reddit and uploads to YouTube — landscape clips stitched into ~10 minute compilations, portrait clips uploaded individually as Shorts.
 
 ## How it works
 
+**Long-form compilations (`pipeline.py`):**
 1. Fetches top posts from configured subreddits via Reddit's public JSON API
-2. Downloads video clips with yt-dlp
-3. Filters clips by duration, resolution, and orientation
-4. Stitches clips into a compilation with ffmpeg (title card intro/outro)
-5. Uploads to YouTube via Data API v3 with auto-generated thumbnail
+2. Downloads landscape clips with yt-dlp, sorted by Reddit score
+3. Filters by duration, resolution, and orientation
+4. Stitches clips into a ~10min compilation with ffmpeg (title card intro/outro)
+5. Uploads to YouTube with auto-generated thumbnail
+
+**Shorts (`pipeline_shorts.py`):**
+1. Same scrape and download step
+2. Saves portrait/vertical clips ≤60s instead of discarding them
+3. Uploads each portrait clip as an individual YouTube Short with `#Shorts` tag
 
 ## Requirements
 
@@ -66,19 +72,25 @@ YT_REFRESH_TOKEN=your_refresh_token
 
 ### Docker (recommended)
 
-Build and run:
+Build the image:
 
 ```bash
-docker compose up --build
+docker compose build
+```
+
+Run the long-form compilation pipeline:
+
+```bash
+docker compose run pipeline
+```
+
+Run the Shorts pipeline:
+
+```bash
+docker compose run shorts
 ```
 
 Downloaded clips, the SQLite database, and output videos are stored in `./data/` on the host.
-
-To run again without rebuilding:
-
-```bash
-docker compose up
-```
 
 ### Without Docker
 
@@ -102,11 +114,16 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Run the pipeline:
+Run the long-form pipeline:
 
 ```bash
-source venv/bin/activate
 python pipeline.py
+```
+
+Run the Shorts pipeline:
+
+```bash
+python pipeline_shorts.py
 ```
 
 ### Via Claude Code
@@ -114,8 +131,9 @@ python pipeline.py
 ```
 /create-video
 ```
-
-The pipeline prints progress at each step and outputs the YouTube URL on completion.
+```
+/create-shorts
+```
 
 ## Configuration
 
@@ -126,13 +144,15 @@ Edit `config.py` to adjust behaviour:
 | `SUBREDDITS` | r/aww, r/AnimalsBeingDerps, etc. | Subreddits to scrape |
 | `TARGET_DURATION_SECONDS` | 600 | Target compilation length (10 min) |
 | `CLIP_MIN_SECONDS` | 5 | Minimum clip duration |
-| `CLIP_MAX_SECONDS` | 120 | Maximum clip duration |
+| `CLIP_MAX_SECONDS` | 120 | Maximum landscape clip duration |
+| `SHORT_MAX_SECONDS` | 60 | Maximum portrait clip duration for Shorts |
 | `MIN_RESOLUTION` | 1280x720 | Minimum accepted resolution |
 | `CHANNEL_NAME` | FunnyAminalVideos2k26 | Used in title cards and video metadata |
 
 ## Notes
 
-- Clips are tracked in a local SQLite database (`data/videos.db`) — no clip is reused across compilations
-- Portrait/vertical clips are discarded automatically
+- Clips are tracked in a local SQLite database (`data/videos.db`) — no clip is reused across compilations or Shorts
+- Landscape clips go to long-form compilations; portrait clips ≤60s go to Shorts
 - The YouTube refresh token stays valid as long as you upload at least once every 6 months
 - YouTube quota is 10,000 units/day free; each upload costs 1,600 units (~6 uploads/day headroom)
+- Monitor YouTube Studio after uploads for Content ID music claims

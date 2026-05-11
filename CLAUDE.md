@@ -6,14 +6,19 @@ Automated pipeline: scrape funny animal videos from Reddit → stitch into ~10mi
 
 ## Execution Model
 
-Runs fully locally. No CI/CD. Triggered manually via `/create-video` Claude skill.
+Runs fully locally. No CI/CD. Two manual pipelines triggered via Claude skills.
 
-User types `/create-video` in Claude Code → skill runs `python pipeline.py`:
+**`/create-video` → `python pipeline.py`** (long-form):
 1. Fetch Reddit JSON → filter candidate posts by score
-2. Download clips with yt-dlp
+2. Download landscape clips with yt-dlp
 3. Validate clips (duration, resolution, orientation)
 4. Stitch into ~10min compilation with ffmpeg
-5. Upload to YouTube via API with auto-generated thumbnail
+5. Upload to YouTube with auto-generated thumbnail
+
+**`/create-shorts` → `python pipeline_shorts.py`** (Shorts):
+1. Same scrape + download step
+2. Save portrait clips ≤60s to DB
+3. Upload each portrait clip as individual YouTube Short with #Shorts tag + thumbnail
 
 ## Tech Stack
 
@@ -31,7 +36,8 @@ User types `/create-video` in Claude Code → skill runs `python pipeline.py`:
 youtube-funny-videos/
 ├── .claude/
 │   └── commands/
-│       └── create-video.md   # /create-video skill definition
+│       ├── create-video.md   # /create-video skill definition
+│       └── create-shorts.md  # /create-shorts skill definition
 ├── scraper/
 │   └── reddit.py             # Reddit JSON fetching, dedup, sort by score
 ├── downloader/
@@ -39,11 +45,12 @@ youtube-funny-videos/
 ├── processor/
 │   └── stitch.py             # ffmpeg concat, title card generation, thumbnail
 ├── uploader/
-│   └── youtube.py            # YouTube OAuth client, upload, thumbnail set
+│   └── youtube.py            # YouTube OAuth client, upload, shorts upload, thumbnail set
 ├── db/
 │   └── schema.py             # SQLite init, clip/compilation CRUD
 ├── config.py                 # all tuneable constants + env var credentials
-├── pipeline.py               # orchestrates full run
+├── pipeline.py               # long-form compilation pipeline
+├── pipeline_shorts.py        # Shorts pipeline
 ├── get_refresh_token.py      # one-time OAuth helper (run on host, not in Docker)
 ├── Dockerfile
 ├── docker-compose.yml
@@ -65,12 +72,15 @@ Rejected alternatives: PRAW (requires app registration, ToS risk), RSS (25 post 
 
 ## Clip Filtering
 
-Clips rejected if any of:
+**Landscape clips** rejected if:
 - Download or ffprobe fails
-- Portrait/vertical orientation (width <= height)
-- Duration < `CLIP_MIN_SECONDS` (5s)
-- Duration > `CLIP_MAX_SECONDS` (120s)
+- Duration < `CLIP_MIN_SECONDS` (5s) or > `CLIP_MAX_SECONDS` (120s)
 - Resolution below `MIN_RESOLUTION` (1280x720)
+
+**Portrait clips** rejected if:
+- Download or ffprobe fails
+- Duration > `SHORT_MAX_SECONDS` (60s) — too long for Shorts
+- Duration < `CLIP_MIN_SECONDS` (5s)
 
 Rejection reason logged per clip. Summary printed at end of download step.
 
@@ -115,9 +125,13 @@ Static title card generated via ffmpeg drawtext — no external assets needed.
 - Channel name: FunnyAminalVideos2k26
 - Episode number: auto-incremented from DB
 
-## Portrait Video
+## Portrait Video / Shorts
 
-Skip — discard any portrait/vertical clips. Keeps output consistently 16:9, minimal complexity.
+Portrait clips (width <= height) ≤60s are saved to DB and uploaded as individual YouTube Shorts via `pipeline_shorts.py`. Portrait clips >60s are discarded. Landscape pipeline unaffected.
+
+- Shorts use `#Shorts` in title and description for YouTube feed classification
+- Each Short = one clip, no stitching
+- Thumbnail extracted at 1s offset (portrait clips are often short, 30s default would fail)
 
 ## Attribution
 
