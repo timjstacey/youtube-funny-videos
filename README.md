@@ -12,41 +12,19 @@ Automated pipeline that scrapes funny animal videos from Reddit, stitches them i
 
 ## Requirements
 
-- Python 3.10+
-- ffmpeg (system install)
-- yt-dlp (installed via pip)
+- Docker + Docker Compose, **or** Python 3.10+ with ffmpeg installed
 - A Google Cloud project with YouTube Data API v3 enabled
 
 ## Installation
 
-### 1. Install system dependencies
-
-**Arch Linux:**
-```bash
-sudo pacman -S python ffmpeg
-```
-
-**Ubuntu/Debian:**
-```bash
-sudo apt install python3 python3-pip ffmpeg
-```
-
-### 2. Clone the repo
+### 1. Clone the repo
 
 ```bash
 git clone gitea@git.sillysamoyed.com:tim/youtube-funny-videos.git
 cd youtube-funny-videos
 ```
 
-### 3. Create a virtual environment and install Python dependencies
-
-```bash
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-### 4. Set up YouTube OAuth credentials
+### 2. Set up YouTube OAuth credentials
 
 You need a Google Cloud project with the YouTube Data API v3 enabled and an OAuth 2.0 Desktop App client.
 
@@ -70,7 +48,7 @@ python get_refresh_token.py --client-secret /path/to/client_secret.json
 
 A browser window will open. Log in and grant permission. The script will print the authorized channel name — confirm it is correct — then print your credentials.
 
-### 5. Configure environment variables
+### 3. Configure environment variables
 
 ```bash
 cp .env.example .env
@@ -86,20 +64,58 @@ YT_REFRESH_TOKEN=your_refresh_token
 
 ## Usage
 
-Activate the virtual environment, then run the pipeline:
+### Docker (recommended)
+
+Build and run:
+
+```bash
+docker compose up --build
+```
+
+Downloaded clips, the SQLite database, and output videos are stored in `./data/` on the host.
+
+To run again without rebuilding:
+
+```bash
+docker compose up
+```
+
+### Without Docker
+
+Install system dependencies:
+
+**Arch Linux:**
+```bash
+sudo pacman -S python ffmpeg
+```
+
+**Ubuntu/Debian:**
+```bash
+sudo apt install python3 python3-pip ffmpeg
+```
+
+Create a virtual environment and install Python dependencies:
+
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+Run the pipeline:
 
 ```bash
 source venv/bin/activate
 python pipeline.py
 ```
 
-Or trigger via Claude Code:
+### Via Claude Code
 
 ```
 /create-video
 ```
 
-The pipeline will print progress at each step and output the YouTube URL on completion.
+The pipeline prints progress at each step and outputs the YouTube URL on completion.
 
 ## Configuration
 
