@@ -1,3 +1,6 @@
+import os
+import subprocess
+
 import google.oauth2.credentials
 import googleapiclient.discovery
 import googleapiclient.http
@@ -37,6 +40,27 @@ def generate_description(episode: int, clips: list[dict], channel_name: str) -> 
     return "\n".join(lines)
 
 
+def generate_thumbnail(video_path: str, output_path: str, offset_seconds: int = 30):
+    """Extract a frame from the video at offset_seconds as a JPEG thumbnail."""
+    cmd = [
+        "ffmpeg", "-y",
+        "-ss", str(offset_seconds),
+        "-i", video_path,
+        "-frames:v", "1",
+        "-q:v", "2",
+        output_path,
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg thumbnail extraction failed:\n{result.stderr}")
+
+
+def upload_thumbnail(youtube, video_id: str, thumbnail_path: str):
+    media = googleapiclient.http.MediaFileUpload(thumbnail_path, mimetype="image/jpeg")
+    youtube.thumbnails().set(videoId=video_id, media_body=media).execute()
+    print("Thumbnail uploaded")
+
+
 def upload_video(youtube, file_path: str, title: str, description: str, category_id: str = "15") -> str:
     body = {
         "snippet": {
@@ -46,7 +70,12 @@ def upload_video(youtube, file_path: str, title: str, description: str, category
         },
         "status": {
             "privacyStatus": "public",
+            "selfDeclaredMadeForKids": False,
+            "embeddable": True,
+            "publicStatsViewable": True,
+            "license": "youtube",
         },
+        "contentRating": {},
     }
     media = googleapiclient.http.MediaFileUpload(
         file_path,
@@ -54,7 +83,7 @@ def upload_video(youtube, file_path: str, title: str, description: str, category
         chunksize=1024 * 1024 * 5,
         resumable=True,
     )
-    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+    request = youtube.videos().insert(part="snippet,status,contentRating", body=body, media_body=media)
 
     response = None
     while response is None:

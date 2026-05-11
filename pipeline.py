@@ -25,7 +25,9 @@ from scraper.reddit import fetch_all
 from uploader.youtube import (
     build_youtube_client,
     generate_description,
+    generate_thumbnail,
     generate_title,
+    upload_thumbnail,
     upload_video,
 )
 
@@ -102,6 +104,10 @@ def run():
     description = generate_description(episode, selected, config.CHANNEL_NAME)
     video_id = upload_video(youtube, output_path, title, description)
     print(f"Uploaded: https://youtube.com/watch?v={video_id}")
+
+    thumbnail_path = os.path.join(config.OUTPUT_DIR, f"episode_{episode:04d}_thumb.jpg")
+    generate_thumbnail(output_path, thumbnail_path)
+    upload_thumbnail(youtube, video_id, thumbnail_path)
 
     # 6. Record compilation in DB
     compilation_id = insert_compilation(conn, episode, output_path, total_duration)
