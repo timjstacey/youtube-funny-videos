@@ -83,7 +83,6 @@ def upload_short(youtube, file_path: str, title: str, description: str, category
             "publicStatsViewable": True,
             "license": "youtube",
         },
-        "contentRating": {},
     }
     media = googleapiclient.http.MediaFileUpload(
         file_path,
@@ -91,7 +90,7 @@ def upload_short(youtube, file_path: str, title: str, description: str, category
         chunksize=1024 * 1024 * 5,
         resumable=True,
     )
-    request = youtube.videos().insert(part="snippet,status,contentRating", body=body, media_body=media)
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
 
     response = None
     while response is None:
@@ -122,7 +121,6 @@ def upload_video(youtube, file_path: str, title: str, description: str, category
             "publicStatsViewable": True,
             "license": "youtube",
         },
-        "contentRating": {},
     }
     media = googleapiclient.http.MediaFileUpload(
         file_path,
@@ -130,7 +128,7 @@ def upload_video(youtube, file_path: str, title: str, description: str, category
         chunksize=1024 * 1024 * 5,
         resumable=True,
     )
-    request = youtube.videos().insert(part="snippet,status,contentRating", body=body, media_body=media)
+    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
 
     response = None
     while response is None:

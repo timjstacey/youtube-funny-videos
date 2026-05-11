@@ -2,6 +2,7 @@ import glob
 import json
 import os
 import subprocess
+import time
 
 
 def probe_clip(file_path: str) -> dict | None:
@@ -48,6 +49,7 @@ def download_clip(post: dict, output_dir: str) -> dict | None:
         }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([post["url"]])
+        time.sleep(2)
     except Exception as e:
         print(f"Download failed for {post_id}: {e}")
         for f in glob.glob(os.path.join(output_dir, f"{post_id}.*")):
