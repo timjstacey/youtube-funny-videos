@@ -83,9 +83,12 @@ def run():
         video_id = upload_short(youtube, clip["file_path"], title, description)
         print(f"  Uploaded: https://youtube.com/watch?v={video_id}")
 
-        thumbnail_path = clip["file_path"].rsplit(".", 1)[0] + "_thumb.jpg"
-        generate_thumbnail(clip["file_path"], thumbnail_path, offset_seconds=1)
-        upload_thumbnail(youtube, video_id, thumbnail_path)
+        try:
+            thumbnail_path = clip["file_path"].rsplit(".", 1)[0] + "_thumb.jpg"
+            generate_thumbnail(clip["file_path"], thumbnail_path, offset_seconds=1)
+            upload_thumbnail(youtube, video_id, thumbnail_path)
+        except Exception as e:
+            print(f"  Thumbnail skipped: {e}")
 
         compilation_id = insert_compilation(conn, output_path=clip["file_path"], total_duration=clip["duration_seconds"], type="short")
         link_clips_to_compilation(conn, compilation_id, [clip["id"]])

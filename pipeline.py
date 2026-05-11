@@ -131,9 +131,12 @@ def run():
     video_id = upload_video(youtube, output_path, title, description)
     print(f"Uploaded: https://youtube.com/watch?v={video_id}")
 
-    thumbnail_path = os.path.join(config.OUTPUT_DIR, f"episode_{episode:04d}_thumb.jpg")
-    generate_thumbnail(output_path, thumbnail_path)
-    upload_thumbnail(youtube, video_id, thumbnail_path)
+    try:
+        thumbnail_path = os.path.join(config.OUTPUT_DIR, f"episode_{episode:04d}_thumb.jpg")
+        generate_thumbnail(output_path, thumbnail_path)
+        upload_thumbnail(youtube, video_id, thumbnail_path)
+    except Exception as e:
+        print(f"Thumbnail skipped: {e}")
 
     # 6. Record compilation in DB
     compilation_id = insert_compilation(conn, output_path, total_duration, episode=episode)
