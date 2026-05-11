@@ -27,34 +27,46 @@ def probe_clip(file_path: str) -> dict | None:
 def validate_clip(probe: dict, min_seconds: float, max_seconds: float, min_resolution: tuple) -> bool:
     if not (min_seconds <= probe["duration_seconds"] <= max_seconds):
         return False
-    if probe["width"] <= probe["height"]:  # portrait — skip
+    if probe["width"] <= probe["height"]:
         return False
     if probe["width"] < min_resolution[0] and probe["height"] < min_resolution[1]:
         return False
     return True
 
 
-def download_clip(post: dict, output_dir: str) -> dict | None:
+def _is_rate_limit_error(e: Exception) -> bool:
+    return "429" in str(e) or "Too Many Requests" in str(e)
+
+
+def download_clip(post: dict, output_dir: str, max_retries: int = 3) -> dict | None:
     os.makedirs(output_dir, exist_ok=True)
     post_id = post["id"]
     output_template = os.path.join(output_dir, f"{post_id}.%(ext)s")
 
-    try:
-        import yt_dlp
-        ydl_opts = {
-            "format": "bestvideo[height>=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height>=720]+bestaudio/best[height>=720]",
-            "outtmpl": output_template,
-            "merge_output_format": "mp4",
-            "quiet": True,
-        }
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([post["url"]])
-        time.sleep(2)
-    except Exception as e:
-        print(f"Download failed for {post_id}: {e}")
-        for f in glob.glob(os.path.join(output_dir, f"{post_id}.*")):
-            os.remove(f)
-        return None
+    import yt_dlp
+    ydl_opts = {
+        "format": "bestvideo[height>=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height>=720]+bestaudio/best[height>=720]",
+        "outtmpl": output_template,
+        "merge_output_format": "mp4",
+        "quiet": True,
+    }
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([post["url"]])
+            time.sleep(2)
+            break
+        except Exception as e:
+            for f in glob.glob(os.path.join(output_dir, f"{post_id}.*")):
+                os.remove(f)
+            if _is_rate_limit_error(e) and attempt < max_retries:
+                wait = 30 * (2 ** (attempt - 1))  # 30s, 60s, 120s
+                print(f"  Rate limited — waiting {wait}s before retry {attempt}/{max_retries - 1}")
+                time.sleep(wait)
+                continue
+            print(f"Download failed for {post_id}: {e}")
+            return None
 
     matches = glob.glob(os.path.join(output_dir, f"{post_id}.*"))
     if not matches:
