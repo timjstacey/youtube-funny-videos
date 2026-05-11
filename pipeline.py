@@ -49,21 +49,43 @@ def run():
 
     # 2. Download + validate
     _step("Downloading clips")
+    rejected = {"download_failed": 0, "portrait": 0, "too_short": 0, "too_long": 0, "low_resolution": 0}
     for post in new_posts:
         print(f"  Downloading: {post['title'][:60]}")
         clip = download_clip(post, config.DOWNLOADS_DIR)
         if clip is None:
-            print(f"  Skipped: {post['id']}")
+            print(f"  REJECTED download_failed: {post['id']}")
+            rejected["download_failed"] += 1
             continue
 
-        probe = {"duration_seconds": clip["duration_seconds"], "width": clip["width"], "height": clip["height"]}
-        if not validate_clip(probe, config.CLIP_MIN_SECONDS, config.CLIP_MAX_SECONDS, config.MIN_RESOLUTION):
-            print(f"  Failed validation: {post['id']}")
+        d, w, h = clip["duration_seconds"], clip["width"], clip["height"]
+
+        if w <= h:
+            print(f"  REJECTED portrait ({w}x{h}): {post['id']}")
+            rejected["portrait"] += 1
+            os.remove(clip["file_path"])
+            continue
+        if d < config.CLIP_MIN_SECONDS:
+            print(f"  REJECTED too_short ({d:.1f}s): {post['id']}")
+            rejected["too_short"] += 1
+            os.remove(clip["file_path"])
+            continue
+        if d > config.CLIP_MAX_SECONDS:
+            print(f"  REJECTED too_long ({d:.1f}s): {post['id']}")
+            rejected["too_long"] += 1
+            os.remove(clip["file_path"])
+            continue
+        if w < config.MIN_RESOLUTION[0] and h < config.MIN_RESOLUTION[1]:
+            print(f"  REJECTED low_resolution ({w}x{h}): {post['id']}")
+            rejected["low_resolution"] += 1
             os.remove(clip["file_path"])
             continue
 
         insert_clip(conn, **clip, downloaded_at=datetime.now(timezone.utc).isoformat())
-        print(f"  Saved: {post['id']} ({clip['duration_seconds']:.1f}s)")
+        print(f"  Saved: {post['id']} ({d:.1f}s, {w}x{h}, score={post.get('score', 0)})")
+
+    if any(rejected.values()):
+        print(f"  Rejection summary: {', '.join(f'{k}={v}' for k, v in rejected.items() if v)}")
 
     # 3. Select clips for compilation
     _step("Selecting clips")
