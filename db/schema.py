@@ -27,7 +27,8 @@ def init_db(db_path: str) -> sqlite3.Connection:
 
         CREATE TABLE IF NOT EXISTS compilations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            episode INTEGER UNIQUE,
+            episode INTEGER,
+            type TEXT DEFAULT 'long',
             output_path TEXT,
             youtube_video_id TEXT,
             total_duration_seconds REAL,
@@ -43,7 +44,18 @@ def init_db(db_path: str) -> sqlite3.Connection:
         );
     """)
     conn.commit()
+
+    # Migrations for existing DBs
+    _migrate(conn)
+
     return conn
+
+
+def _migrate(conn: sqlite3.Connection):
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(compilations)")}
+    if "type" not in cols:
+        conn.execute("ALTER TABLE compilations ADD COLUMN type TEXT DEFAULT 'long'")
+        conn.commit()
 
 
 def next_episode(conn: sqlite3.Connection) -> int:
@@ -73,12 +85,22 @@ def get_unused_clips(conn: sqlite3.Connection, min_seconds: float, max_seconds: 
     """, (min_seconds, max_seconds)).fetchall()
 
 
-def insert_compilation(conn: sqlite3.Connection, episode: int, output_path: str, total_duration: float) -> int:
+def get_unused_portrait_clips(conn: sqlite3.Connection, max_seconds: float) -> list:
+    return conn.execute("""
+        SELECT * FROM clips
+        WHERE id NOT IN (SELECT clip_id FROM compilation_clips)
+          AND duration_seconds <= ?
+          AND width <= height
+        ORDER BY score DESC
+    """, (max_seconds,)).fetchall()
+
+
+def insert_compilation(conn: sqlite3.Connection, output_path: str, total_duration: float, type: str = "long", episode: int = None) -> int:
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat()
     cur = conn.execute(
-        "INSERT INTO compilations (episode, output_path, total_duration_seconds, created_at) VALUES (?, ?, ?, ?)",
-        (episode, output_path, total_duration, now),
+        "INSERT INTO compilations (episode, type, output_path, total_duration_seconds, created_at) VALUES (?, ?, ?, ?, ?)",
+        (episode, type, output_path, total_duration, now),
     )
     conn.commit()
     return cur.lastrowid

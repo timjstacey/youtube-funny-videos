@@ -5,3 +5,11 @@ services:
     volumes:
       - ./data:/app/data
     network_mode: host
+
+  shorts:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    network_mode: host
+    command: python pipeline_shorts.py

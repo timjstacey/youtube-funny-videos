@@ -61,9 +61,13 @@ def run():
         d, w, h = clip["duration_seconds"], clip["width"], clip["height"]
 
         if w <= h:
-            print(f"  REJECTED portrait ({w}x{h}): {post['id']}")
-            rejected["portrait"] += 1
-            os.remove(clip["file_path"])
+            if d <= config.SHORT_MAX_SECONDS:
+                insert_clip(conn, **clip, downloaded_at=datetime.now(timezone.utc).isoformat())
+                print(f"  Saved (portrait/short): {post['id']} ({d:.1f}s, {w}x{h})")
+            else:
+                print(f"  REJECTED portrait too_long ({d:.1f}s): {post['id']}")
+                rejected["portrait"] += 1
+                os.remove(clip["file_path"])
             continue
         if d < config.CLIP_MIN_SECONDS:
             print(f"  REJECTED too_short ({d:.1f}s): {post['id']}")
@@ -132,7 +136,7 @@ def run():
     upload_thumbnail(youtube, video_id, thumbnail_path)
 
     # 6. Record compilation in DB
-    compilation_id = insert_compilation(conn, episode, output_path, total_duration)
+    compilation_id = insert_compilation(conn, output_path, total_duration, episode=episode)
     link_clips_to_compilation(conn, compilation_id, [c["id"] for c in selected])
     conn.execute(
         "UPDATE compilations SET youtube_video_id = ?, uploaded_at = ? WHERE id = ?",

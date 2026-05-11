@@ -55,6 +55,53 @@ def generate_thumbnail(video_path: str, output_path: str, offset_seconds: int = 
         raise RuntimeError(f"ffmpeg thumbnail extraction failed:\n{result.stderr}")
 
 
+def generate_short_title(clip: dict) -> str:
+    base = clip["title"][:80].rstrip()
+    return f"{base} #Shorts"
+
+
+def generate_short_description(clip: dict, channel_name: str) -> str:
+    return (
+        f"{channel_name}\n\n"
+        f"Source: {clip['title']} — u/{clip['username']} "
+        f"(https://reddit.com/r/{clip['subreddit']}/comments/{clip['id']}/)\n\n"
+        "#Shorts #animals #funny"
+    )
+
+
+def upload_short(youtube, file_path: str, title: str, description: str, category_id: str = "15") -> str:
+    body = {
+        "snippet": {
+            "title": title,
+            "description": description,
+            "categoryId": category_id,
+        },
+        "status": {
+            "privacyStatus": "public",
+            "selfDeclaredMadeForKids": False,
+            "embeddable": True,
+            "publicStatsViewable": True,
+            "license": "youtube",
+        },
+        "contentRating": {},
+    }
+    media = googleapiclient.http.MediaFileUpload(
+        file_path,
+        mimetype="video/mp4",
+        chunksize=1024 * 1024 * 5,
+        resumable=True,
+    )
+    request = youtube.videos().insert(part="snippet,status,contentRating", body=body, media_body=media)
+
+    response = None
+    while response is None:
+        status, response = request.next_chunk()
+        if status:
+            print(f"  Upload {int(status.progress() * 100)}%")
+
+    return response["id"]
+
+
 def upload_thumbnail(youtube, video_id: str, thumbnail_path: str):
     media = googleapiclient.http.MediaFileUpload(thumbnail_path, mimetype="image/jpeg")
     youtube.thumbnails().set(videoId=video_id, media_body=media).execute()
