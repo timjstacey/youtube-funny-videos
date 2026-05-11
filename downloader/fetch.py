@@ -70,6 +70,7 @@ def download_clip(post: dict, output_dir: str) -> dict | None:
         "title": post["title"],
         "username": post["author"],
         "subreddit": post["subreddit"],
+        "score": post.get("score", 0),
         "duration_seconds": probe["duration_seconds"],
         "width": probe["width"],
         "height": probe["height"],

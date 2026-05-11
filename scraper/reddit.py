@@ -25,6 +25,7 @@ def fetch_posts(subreddit: str, limit: int = 100) -> list[dict]:
                 "title": p["title"],
                 "author": p["author"],
                 "subreddit": p["subreddit"],
+                "score": p.get("score", 0),
                 "is_video": p.get("is_video", False),
                 "domain": p.get("domain", ""),
             })
@@ -40,4 +41,5 @@ def fetch_all(subreddits: list[str]) -> list[dict]:
                 seen.add(post["id"])
                 results.append(post)
         time.sleep(1)
+    results.sort(key=lambda p: p["score"], reverse=True)
     return results

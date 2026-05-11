@@ -17,6 +17,7 @@ def init_db(db_path: str) -> sqlite3.Connection:
             title TEXT,
             username TEXT,
             subreddit TEXT,
+            score INTEGER DEFAULT 0,
             duration_seconds REAL,
             width INTEGER,
             height INTEGER,
@@ -68,7 +69,7 @@ def get_unused_clips(conn: sqlite3.Connection, min_seconds: float, max_seconds: 
         WHERE id NOT IN (SELECT clip_id FROM compilation_clips)
           AND duration_seconds BETWEEN ? AND ?
           AND width > height
-        ORDER BY downloaded_at DESC
+        ORDER BY score DESC
     """, (min_seconds, max_seconds)).fetchall()
 
 
