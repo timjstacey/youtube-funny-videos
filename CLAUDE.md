@@ -8,30 +8,48 @@ Automated pipeline: scrape funny animal videos from Reddit → stitch into ~10mi
 
 Runs fully locally. No CI/CD. Triggered manually via `/create-video` Claude skill.
 
-User types `/create-video` in Claude Code → skill orchestrates the full pipeline:
-1. Fetch Reddit JSON → filter candidate posts
+User types `/create-video` in Claude Code → skill runs `python pipeline.py`:
+1. Fetch Reddit JSON → filter candidate posts by score
 2. Download clips with yt-dlp
-3. Validate clips (duration, resolution, audio present)
+3. Validate clips (duration, resolution, orientation)
 4. Stitch into ~10min compilation with ffmpeg
-5. Upload to YouTube via API
-
-## Pipeline Stages
-
-1. **Scrape** — fetch top posts from Reddit animal subs (r/aww, r/AnimalsBeingDerps, r/AnimalsBeingBros, etc.)
-2. **Download** — pull source video files
-3. **Filter** — duration, resolution, quality checks; avoid duplicates
-4. **Stitch** — concatenate clips into ~10min output with transitions/intro/outro
-5. **Upload** — post to YouTube via API with generated title/description/tags
+5. Upload to YouTube via API with auto-generated thumbnail
 
 ## Tech Stack
 
-- Language: Python
+- Language: Python 3.12
 - Reddit: unauthenticated JSON endpoints (`reddit.com/r/sub/top.json`) — no API key, no cost
 - Download: yt-dlp
-- Video processing: ffmpeg (via subprocess or ffmpeg-python)
+- Video processing: ffmpeg (via subprocess)
 - YouTube upload: Google YouTube Data API v3
-- Storage: local filesystem (SQLite for tracking processed videos)
-- Dependencies: Python 3, yt-dlp, ffmpeg (system install)
+- Storage: local SQLite (`data/videos.db`)
+- Packaging: Docker + docker-compose (recommended), or plain venv
+
+## Project Structure
+
+```
+youtube-funny-videos/
+├── .claude/
+│   └── commands/
+│       └── create-video.md   # /create-video skill definition
+├── scraper/
+│   └── reddit.py             # Reddit JSON fetching, dedup, sort by score
+├── downloader/
+│   └── fetch.py              # yt-dlp download, ffprobe validation
+├── processor/
+│   └── stitch.py             # ffmpeg concat, title card generation, thumbnail
+├── uploader/
+│   └── youtube.py            # YouTube OAuth client, upload, thumbnail set
+├── db/
+│   └── schema.py             # SQLite init, clip/compilation CRUD
+├── config.py                 # all tuneable constants + env var credentials
+├── pipeline.py               # orchestrates full run
+├── get_refresh_token.py      # one-time OAuth helper (run on host, not in Docker)
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+└── .env                      # never commit — copy from .env.example
+```
 
 ## Scraping Approach
 
@@ -40,26 +58,37 @@ Reddit JSON endpoints — no auth, no API key, no cost.
 - URL pattern: `https://www.reddit.com/r/{sub}/top.json?t=week&limit=100`
 - Requires `User-Agent` header (Reddit blocks default requests UA)
 - Rate limit: ~60 req/min unauthenticated — fine for manual runs
+- Posts deduplicated across subreddits and sorted by score descending
 - `yt-dlp` handles video download from `v.redd.it`, Imgur, Redgifs, etc.
 
 Rejected alternatives: PRAW (requires app registration, ToS risk), RSS (25 post cap), HTML scraping (fragile).
+
+## Clip Filtering
+
+Clips rejected if any of:
+- Download or ffprobe fails
+- Portrait/vertical orientation (width <= height)
+- Duration < `CLIP_MIN_SECONDS` (5s)
+- Duration > `CLIP_MAX_SECONDS` (120s)
+- Resolution below `MIN_RESOLUTION` (1280x720)
+
+Rejection reason logged per clip. Summary printed at end of download step.
+
+## Clip Selection & Ordering
+
+- Unused clips sorted by Reddit score descending
+- Greedy selection until `TARGET_DURATION_SECONDS` (600s) reached
+- Clips never reused across compilations (tracked via `compilation_clips` join table)
 
 ## YouTube API
 
 - Auth: user OAuth2 only (service accounts don't work for YouTube); do code flow once, store refresh token
 - Refresh token stays valid as long as we post at least weekly
 - Quota: 10,000 units/day free, resets midnight PT; upload costs 1,600 units → ~6 uploads/day headroom
-- Upload: resumable upload (`uploadType=resumable`) for large files; 128GB limit
-- Video processes async after upload — not instantly public
-- Metadata: title (100 char max), description (5000 char max), tags, categoryId, privacyStatus, `publishAt` for scheduling
+- Upload: resumable upload, 5MB chunks, 128GB limit
+- Metadata set on upload: title, description, categoryId=15 (Pets & Animals), not-for-kids, embeddable, public stats, standard license, no age restriction
+- Thumbnail: ffmpeg extracts frame at 30s, uploaded via `thumbnails.set()`
 - Spam detection risk if volume spikes suddenly — start with 1/day
-
-## Key Constraints
-
-- YouTube ad revenue threshold: 10 minutes minimum runtime
-- Avoid re-using clips across compilations (track in DB)
-- Source videos must have audio
-- Output: 1080p preferred, 720p minimum
 
 ## Subreddits
 
@@ -96,23 +125,9 @@ Reddit post link + username in video description. Metadata captured during scrap
 
 Format: `"[post title] — u/username (reddit.com/r/sub/comments/...)"` — one line per clip.
 
-## Project Structure (planned)
-
-```
-youtube-funny-videos/
-├── .claude/
-│   └── commands/
-│       └── create-video.md   # /create-video skill definition
-├── scraper/       # Reddit JSON fetching + filtering
-├── downloader/    # yt-dlp wrapper, file management
-├── processor/     # ffmpeg stitching, filters
-├── uploader/      # YouTube API client
-├── db/            # SQLite schema, clip tracking
-├── config.py      # subreddits, thresholds, credentials
-└── pipeline.py    # orchestrates full run
-```
-
 ## Environment
 
-- Credentials needed: YouTube OAuth2 (client_id, client_secret, refresh_token)
+- Credentials: YouTube OAuth2 (client_id, client_secret, refresh_token)
 - Store in `.env`, never commit
+- `get_refresh_token.py` must run on host (needs browser) — not in Docker
+- Docker mounts `./data/` for DB, downloads, and output persistence
