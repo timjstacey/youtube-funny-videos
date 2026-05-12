@@ -1,6 +1,19 @@
 import os
 
-SUBREDDITS = ["aww", "AnimalsBeingDerps", "AnimalsBeingBros", "birdsbeingbirds", "zoomies"]
+SUBREDDITS = [
+    "aww",
+    "AnimalsBeingDerps",
+    "AnimalsBeingBros",
+    "birdsbeingbirds",
+    "zoomies",
+    "rarepuppers",
+    "WhatsWrongWithYourCat",
+    "AnimalsBeingJerks",
+    "Eyebleach",
+    "likeus",
+    "babyelephantgifs",
+    "otters",
+]
 
 SORT = "top"
 TIME_FILTER = "week"

@@ -1,5 +1,6 @@
 import json
 import time
+import urllib.error
 import urllib.request
 
 USER_AGENT = "FunnyAminalVideos2k26/1.0"
@@ -10,9 +11,7 @@ def fetch_posts(subreddit: str, limit: int = 100) -> list[dict]:
     url = f"https://www.reddit.com/r/{subreddit}/top.json?t=week&limit={limit}"
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
 
-    with urllib.request.urlopen(req, timeout=2) as resp:
-        if resp.status != 200:
-            raise RuntimeError(f"Reddit returned {resp.status} for r/{subreddit}")
+    with urllib.request.urlopen(req, timeout=15) as resp:
         data = json.loads(resp.read())
 
     posts = []
@@ -36,10 +35,17 @@ def fetch_all(subreddits: list[str]) -> list[dict]:
     seen = set()
     results = []
     for sub in subreddits:
-        for post in fetch_posts(sub):
-            if post["id"] not in seen:
-                seen.add(post["id"])
-                results.append(post)
+        try:
+            posts = fetch_posts(sub)
+            for post in posts:
+                if post["id"] not in seen:
+                    seen.add(post["id"])
+                    results.append(post)
+            print(f"  r/{sub}: {len(posts)} video posts")
+        except urllib.error.HTTPError as e:
+            print(f"  r/{sub}: skipped ({e.code} {e.reason})")
+        except Exception as e:
+            print(f"  r/{sub}: skipped ({e})")
         time.sleep(1)
     results.sort(key=lambda p: p["score"], reverse=True)
     return results
