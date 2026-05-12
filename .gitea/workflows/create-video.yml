@@ -20,7 +20,7 @@ jobs:
         run: apt-get update -qq && apt-get install -y ffmpeg python3-pip
 
       - name: Install Python packages
-        run: pip install -r requirements.txt
+        run: pip install --break-system-packages -r requirements.txt
 
       - name: Link persistent data
         run: |
