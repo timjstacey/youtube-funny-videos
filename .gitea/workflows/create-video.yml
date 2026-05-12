@@ -11,26 +11,25 @@ concurrency:
 
 jobs:
   pipeline:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
-      - name: Write credentials
+      - name: Install system deps
+        run: apt-get update -qq && apt-get install -y ffmpeg python3-pip
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Link persistent data
+        run: |
+          mkdir -p /opt/yfv-data/downloads /opt/yfv-data/output
+          ln -sfn /opt/yfv-data data
+
+      - name: Run pipeline
+        run: python3 pipeline.py
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: |
-          printf 'YT_CLIENT_ID=%s\nYT_CLIENT_SECRET=%s\nYT_REFRESH_TOKEN=%s\n' \
-            "$YT_CLIENT_ID" "$YT_CLIENT_SECRET" "$YT_REFRESH_TOKEN" > .env
-
-      - name: Build image
-        run: docker compose build
-
-      - name: Run pipeline
-        run: docker compose run --rm pipeline
-
-      - name: Remove credentials
-        if: always()
-        run: rm -f .env
