@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import config
+from cleanup import run as cleanup
 from db.schema import (
     clip_exists,
     get_unused_portrait_clips,
@@ -101,6 +102,9 @@ def run():
         conn.commit()
 
     print(f"\nDone. Uploaded {len(clips)} Short(s).")
+
+    # Cleanup stale files
+    cleanup()
 
 
 if __name__ == "__main__":

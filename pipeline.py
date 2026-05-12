@@ -21,6 +21,7 @@ from db.schema import (
 )
 from downloader.fetch import download_clip, validate_clip
 from processor.stitch import select_clips, stitch_clips
+from cleanup import run as cleanup
 from scraper.reddit import fetch_all
 from uploader.youtube import (
     build_youtube_client,
@@ -148,6 +149,9 @@ def run():
     conn.commit()
 
     print(f"\nDone. Episode {episode} live at https://youtube.com/watch?v={video_id}")
+
+    # 7. Cleanup stale files
+    cleanup()
 
 
 if __name__ == "__main__":
