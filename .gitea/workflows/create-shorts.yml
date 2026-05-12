@@ -1,0 +1,36 @@
+name: Create Shorts
+
+on:
+  schedule:
+    - cron: '0 10 * * *'  # Daily 10am UTC
+  workflow_dispatch:
+
+concurrency:
+  group: create-shorts
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    runs-on: self-hosted
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write credentials
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          printf 'YT_CLIENT_ID=%s\nYT_CLIENT_SECRET=%s\nYT_REFRESH_TOKEN=%s\n' \
+            "$YT_CLIENT_ID" "$YT_CLIENT_SECRET" "$YT_REFRESH_TOKEN" > .env
+
+      - name: Build image
+        run: docker compose build
+
+      - name: Run pipeline
+        run: docker compose run --rm shorts
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f .env
