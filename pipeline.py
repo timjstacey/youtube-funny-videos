@@ -115,7 +115,7 @@ def run():
     work_dir = os.path.join(config.OUTPUT_DIR, f"work_{episode:04d}")
 
     total_duration = stitch_clips(
-        selected, output_path, config.CHANNEL_NAME, episode, work_dir
+        selected, output_path, config.CHANNEL_NAME, work_dir
     )
     print(f"Output: {output_path} ({total_duration:.1f}s)")
 

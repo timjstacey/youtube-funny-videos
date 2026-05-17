@@ -13,14 +13,29 @@ def select_clips(clips: list[dict], target_seconds: int = 600) -> list[dict]:
     return selected
 
 
-def build_title_card(text: str, output_path: str, duration: int = 3, resolution: tuple = (1920, 1080)):
+def build_outro(channel_name: str, output_path: str, duration: int = 6, resolution: tuple = (1920, 1080)):
     w, h = resolution
-    escaped = text.replace("'", "\\'").replace(":", "\\:")
+    safe_name = channel_name.replace("'", "\\'").replace(":", "\\:")
+
+    btn_w, btn_h = 500, 90
+    btn_x = (w - btn_w) // 2
+    btn_y = 420
+    subscribe_y = btn_y + (btn_h - 48) // 2
+
+    vf = ",".join([
+        f"drawbox=x={btn_x}:y={btn_y}:w={btn_w}:h={btn_h}:color=red@1.0:t=fill",
+        f"drawtext=text='Thanks for watching':fontcolor=white:fontsize=64:x=(w-text_w)/2:y=180",
+        f"drawtext=text='{safe_name}':fontcolor=white@0.8:fontsize=36:x=(w-text_w)/2:y=275",
+        f"drawtext=text='SUBSCRIBE':fontcolor=white:fontsize=48:x=(w-text_w)/2:y={subscribe_y}",
+        f"drawtext=text='Like and Subscribe for more funny animals':fontcolor=white@0.8:fontsize=34:x=(w-text_w)/2:y=550",
+        "fade=t=in:st=0:d=0.5",
+    ])
+
     cmd = [
         "ffmpeg", "-y",
         "-f", "lavfi",
         "-i", f"color=black:size={w}x{h}:rate=30",
-        "-vf", f"drawtext=text='{escaped}':fontcolor=white:fontsize=72:x=(w-text_w)/2:y=(h-text_h)/2",
+        "-vf", vf,
         "-t", str(duration),
         "-c:v", "libx264",
         "-an",
@@ -28,26 +43,22 @@ def build_title_card(text: str, output_path: str, duration: int = 3, resolution:
     ]
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
-        raise RuntimeError(f"ffmpeg title card failed:\n{result.stderr}")
+        raise RuntimeError(f"ffmpeg outro failed:\n{result.stderr}")
 
 
 def stitch_clips(
     clips: list[dict],
     output_path: str,
     channel_name: str,
-    episode: int,
     work_dir: str,
 ) -> float:
     os.makedirs(work_dir, exist_ok=True)
 
-    intro_path = os.path.join(work_dir, "intro.mp4")
     outro_path = os.path.join(work_dir, "outro.mp4")
-
-    build_title_card(f"{channel_name}\\nEpisode {episode}", intro_path)
-    build_title_card(channel_name, outro_path)
+    build_outro(channel_name, outro_path)
 
     concat_path = os.path.join(work_dir, "concat.txt")
-    entries = [intro_path] + [c["file_path"] for c in clips] + [outro_path]
+    entries = [c["file_path"] for c in clips] + [outro_path]
     with open(concat_path, "w") as f:
         for path in entries:
             f.write(f"file '{os.path.abspath(path)}'\n")
@@ -64,8 +75,6 @@ def stitch_clips(
     if result.returncode != 0:
         raise RuntimeError(f"ffmpeg concat failed:\n{result.stderr}")
 
-    os.remove(intro_path)
     os.remove(outro_path)
 
-    title_card_duration = 3 * 2
-    return sum(c["duration_seconds"] for c in clips) + title_card_duration
+    return sum(c["duration_seconds"] for c in clips) + 6
