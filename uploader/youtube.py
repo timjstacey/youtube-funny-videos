@@ -21,8 +21,9 @@ def build_youtube_client(client_id: str, client_secret: str, refresh_token: str)
     return googleapiclient.discovery.build("youtube", "v3", credentials=creds)
 
 
-def generate_title(episode: int, channel_name: str) -> str:
-    return f"{channel_name} - Funny Animal Compilation #{episode}"
+def generate_title(top_clip_title: str, episode: int) -> str:
+    safe = top_clip_title[:80].rstrip()
+    return f"{safe} | Funny Animal Compilation #{episode}"
 
 
 def generate_description(episode: int, clips: list[dict], channel_name: str) -> str:

@@ -127,7 +127,7 @@ def run():
             sys.exit(1)
 
     youtube = build_youtube_client(config.YT_CLIENT_ID, config.YT_CLIENT_SECRET, config.YT_REFRESH_TOKEN)
-    title = generate_title(episode, config.CHANNEL_NAME)
+    title = generate_title(selected[0]["title"], episode)
     description = generate_description(episode, selected, config.CHANNEL_NAME)
     video_id = upload_video(youtube, output_path, title, description)
     print(f"Uploaded: https://youtube.com/watch?v={video_id}")
