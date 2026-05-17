@@ -33,12 +33,12 @@ def build_outro(channel_name: str, output_path: str, duration: int = 6, resoluti
 
     cmd = [
         "ffmpeg", "-y",
-        "-f", "lavfi",
-        "-i", f"color=black:size={w}x{h}:rate=30",
+        "-f", "lavfi", "-i", f"color=black:size={w}x{h}:rate=30",
+        "-f", "lavfi", "-i", f"anullsrc=channel_layout=stereo:sample_rate=44100",
         "-vf", vf,
         "-t", str(duration),
         "-c:v", "libx264",
-        "-an",
+        "-c:a", "aac",
         output_path,
     ]
     result = subprocess.run(cmd, capture_output=True, text=True)
