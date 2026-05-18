@@ -105,7 +105,8 @@ def run():
     print(f"Selected {len(selected)} clips ({total:.1f}s / {total/60:.1f}min)")
 
     if total < config.TARGET_DURATION_SECONDS:
-        print(f"Warning: only {total:.1f}s available, target is {config.TARGET_DURATION_SECONDS}s")
+        print(f"Clip pool at {total:.1f}s / {config.TARGET_DURATION_SECONDS}s — accumulating. Run again after more clips download.")
+        sys.exit(0)
 
     # 4. Stitch
     _step("Stitching compilation")
@@ -115,7 +116,7 @@ def run():
     work_dir = os.path.join(config.OUTPUT_DIR, f"work_{episode:04d}")
 
     total_duration = stitch_clips(
-        selected, output_path, config.CHANNEL_NAME, episode, work_dir
+        selected, output_path, config.CHANNEL_NAME, work_dir
     )
     print(f"Output: {output_path} ({total_duration:.1f}s)")
 
@@ -127,7 +128,7 @@ def run():
             sys.exit(1)
 
     youtube = build_youtube_client(config.YT_CLIENT_ID, config.YT_CLIENT_SECRET, config.YT_REFRESH_TOKEN)
-    title = generate_title(episode, config.CHANNEL_NAME)
+    title = generate_title(selected[0]["title"], episode)
     description = generate_description(episode, selected, config.CHANNEL_NAME)
     video_id = upload_video(youtube, output_path, title, description)
     print(f"Uploaded: https://youtube.com/watch?v={video_id}")

@@ -76,13 +76,15 @@ def insert_clip(conn: sqlite3.Connection, **kwargs):
 
 
 def get_unused_clips(conn: sqlite3.Connection, min_seconds: float, max_seconds: float) -> list:
-    return conn.execute("""
+    rows = conn.execute("""
         SELECT * FROM clips
         WHERE id NOT IN (SELECT clip_id FROM compilation_clips)
           AND duration_seconds BETWEEN ? AND ?
           AND width > height
+          AND file_path IS NOT NULL
         ORDER BY score DESC
     """, (min_seconds, max_seconds)).fetchall()
+    return [r for r in rows if os.path.isfile(r["file_path"])]
 
 
 def get_unused_portrait_clips(conn: sqlite3.Connection, max_seconds: float) -> list:
