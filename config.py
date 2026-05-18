@@ -30,6 +30,9 @@ MIN_RESOLUTION = (1280, 720)
 
 CHANNEL_NAME = "FunnyAnimalVideos2k26"
 
+ASSETS_DIR = "assets"
+SUBSCRIBE_BANNER = os.path.join(ASSETS_DIR, "banner_subscribe.png")
+
 DB_PATH = "data/videos.db"
 DOWNLOADS_DIR = "data/downloads"
 OUTPUT_DIR = "data/output"
