@@ -38,6 +38,10 @@ def _is_rate_limit_error(e: Exception) -> bool:
     return "429" in str(e) or "Too Many Requests" in str(e)
 
 
+def _is_not_found_error(e: Exception) -> bool:
+    return "404" in str(e) or "Not Found" in str(e)
+
+
 def download_clip(post: dict, output_dir: str, max_retries: int = 3) -> dict | None:
     os.makedirs(output_dir, exist_ok=True)
     post_id = post["id"]
@@ -45,7 +49,7 @@ def download_clip(post: dict, output_dir: str, max_retries: int = 3) -> dict | N
 
     import yt_dlp
     ydl_opts = {
-        "format": "bestvideo[height>=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height>=720]+bestaudio/best[height>=720]",
+        "format": "bestvideo[height>=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height>=720]+bestaudio/best[height>=720]/best",
         "outtmpl": output_template,
         "merge_output_format": "mp4",
         "quiet": True,
@@ -55,11 +59,14 @@ def download_clip(post: dict, output_dir: str, max_retries: int = 3) -> dict | N
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 ydl.download([post["url"]])
-            time.sleep(2)
+            time.sleep(5)
             break
         except Exception as e:
             for f in glob.glob(os.path.join(output_dir, f"{post_id}.*")):
                 os.remove(f)
+            if _is_not_found_error(e):
+                print(f"Download failed for {post_id}: {e}")
+                return None
             if _is_rate_limit_error(e) and attempt < max_retries:
                 wait = 30 * (2 ** (attempt - 1))  # 30s, 60s, 120s
                 print(f"  Rate limited — waiting {wait}s before retry {attempt}/{max_retries - 1}")

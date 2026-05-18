@@ -105,7 +105,8 @@ def run():
     print(f"Selected {len(selected)} clips ({total:.1f}s / {total/60:.1f}min)")
 
     if total < config.TARGET_DURATION_SECONDS:
-        print(f"Warning: only {total:.1f}s available, target is {config.TARGET_DURATION_SECONDS}s")
+        print(f"Error: only {total:.1f}s available, need {config.TARGET_DURATION_SECONDS}s. Collect more clips and retry.")
+        sys.exit(1)
 
     # 4. Stitch
     _step("Stitching compilation")
