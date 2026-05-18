@@ -122,7 +122,7 @@ Static title card generated via ffmpeg drawtext — no external assets needed.
 
 - Intro: channel name + episode number on black background, ~3 seconds
 - Outro: channel name + black background, ~3 seconds
-- Channel name: FunnyAminalVideos2k26
+- Channel name: FunnyAnimalVideos2k26
 - Episode number: auto-incremented from DB
 
 ## Portrait Video / Shorts

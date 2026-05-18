@@ -3,7 +3,7 @@ import time
 import urllib.error
 import urllib.request
 
-USER_AGENT = "FunnyAminalVideos2k26/1.0"
+USER_AGENT = "FunnyAnimalVideos2k26/1.0"
 VIDEO_DOMAINS = {"v.redd.it", "i.imgur.com", "imgur.com", "redgifs.com", "gfycat.com"}
 
 

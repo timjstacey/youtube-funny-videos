@@ -28,13 +28,13 @@ CLEANUP_DAYS = 7
 OUTPUT_RESOLUTION = (1920, 1080)
 MIN_RESOLUTION = (1280, 720)
 
-CHANNEL_NAME = "FunnyAminalVideos2k26"
+CHANNEL_NAME = "FunnyAnimalVideos2k26"
 
 DB_PATH = "data/videos.db"
 DOWNLOADS_DIR = "data/downloads"
 OUTPUT_DIR = "data/output"
 
-USER_AGENT = "FunnyAminalVideos2k26/1.0"
+USER_AGENT = "FunnyAnimalVideos2k26/1.0"
 
 YT_CLIENT_ID = os.environ.get("YT_CLIENT_ID")
 YT_CLIENT_SECRET = os.environ.get("YT_CLIENT_SECRET")

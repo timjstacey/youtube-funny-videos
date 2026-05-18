@@ -1,4 +1,4 @@
-# FunnyAminalVideos2k26
+# FunnyAnimalVideos2k26
 
 Automated pipeline that scrapes funny animal videos from Reddit and uploads to YouTube — landscape clips stitched into ~10 minute compilations, portrait clips uploaded individually as Shorts.
 
@@ -147,7 +147,7 @@ Edit `config.py` to adjust behaviour:
 | `CLIP_MAX_SECONDS` | 120 | Maximum landscape clip duration |
 | `SHORT_MAX_SECONDS` | 60 | Maximum portrait clip duration for Shorts |
 | `MIN_RESOLUTION` | 1280x720 | Minimum accepted resolution |
-| `CHANNEL_NAME` | FunnyAminalVideos2k26 | Used in title cards and video metadata |
+| `CHANNEL_NAME` | FunnyAnimalVideos2k26 | Used in title cards and video metadata |
 
 ## Notes
 
