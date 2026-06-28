@@ -6,7 +6,18 @@ Automated pipeline: scrape funny animal videos from Reddit → stitch into ~10mi
 
 ## Execution Model
 
-Runs fully locally. No CI/CD. Two manual pipelines triggered via Claude skills.
+GitHub (`timjstacey/youtube-funny-videos`, public) is the source of truth. It is
+mirrored to a self-hosted Gitea instance (`gitea.sillysamoyed.com`), and CI runs on a
+self-hosted runner in the homelab against the **Gitea mirror** — not GitHub. GitHub
+Actions is intentionally unused (no `.github/workflows`).
+
+CI is defined in `.gitea/workflows/` and runs `pipeline.py` / `pipeline_shorts.py` on a
+schedule (Mon/Wed/Fri 09:00 UTC) plus manual dispatch. The same two pipelines can also be
+triggered locally via the Claude skills below. YouTube credentials are provided as Gitea
+Actions secrets (`YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`).
+
+The `main` branch on GitHub is protected (ruleset `protect-main`): merges require a PR with
+1 approval; force-push and deletion are blocked.
 
 **`/create-video` → `python pipeline.py`** (long-form):
 1. Fetch Reddit JSON → filter candidate posts by score
